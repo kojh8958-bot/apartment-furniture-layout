@@ -557,7 +557,7 @@ const relocationPlans={
     }
   ]
 };
-const plan45=[{"item":"bed","x":267,"y":277,"angle":0,"flip":false},{"item":"closet1000","x":232,"y":110,"angle":0,"flip":false},{"item":"closet1000","x":310,"y":110,"angle":0,"flip":false},{"item":"closet1150","x":393,"y":110,"angle":0,"flip":false},{"item":"book","x":427,"y":168,"angle":90,"flip":false},{"item":"air","x":419,"y":265,"angle":0,"flip":false},{"item":"sofa","x":318,"y":515,"angle":0,"flip":false},{"item":"tv","x":319,"y":392,"angle":0,"flip":false},{"item":"deskL","x":533,"y":324,"angle":0,"flip":false},{"item":"fridge","x":572,"y":505,"angle":0,"flip":false},{"item":"wash","x":146,"y":128,"angle":0,"flip":false}];
+const plan45=[{"item":"bed","x":267,"y":277,"angle":0,"flip":false},{"item":"closet1000","x":232,"y":110,"angle":0,"flip":false},{"item":"closet1000","x":310,"y":110,"angle":0,"flip":false},{"item":"closet1150","x":393,"y":110,"angle":0,"flip":false},{"item":"book","x":427,"y":168,"angle":90,"flip":false},{"item":"air","x":419,"y":265,"angle":0,"flip":false},{"item":"sofa","x":318,"y":515,"angle":180,"flip":false},{"item":"tv","x":319,"y":392,"angle":0,"flip":false},{"item":"deskL","x":533,"y":324,"angle":0,"flip":false},{"item":"fridge","x":572,"y":505,"angle":0,"flip":false},{"item":"wash","x":146,"y":128,"angle":0,"flip":false}];
 const recommendedLayout=i=>(i===5?plan45:relocationPlans[i===6?3:i]||[]).map(item=>({...item}));
 function relocationSummary(i){
   const needed=new Map();
