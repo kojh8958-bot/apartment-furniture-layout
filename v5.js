@@ -32,11 +32,16 @@ function layout5Runtime(){
       const {target,svg,p,a,rows,select,arm,save,scaleFor,feedback}=ctx;
       const scroller=svg.parentElement;
       const ui=document.createElement('section');ui.className='v5-tools';
-      ui.innerHTML='<div class="v5-top"><div><strong>3D 배치 작업실</strong><small>기존 평면도 유지 · 브라우저 저장</small></div><div class="v5-mode"><button type="button" data-v5view="2" aria-pressed="true">2D 평면</button><button type="button" data-v5view="3" aria-pressed="false">3D 회전</button></div></div><div class="v5-tray"><p>가구·가전 추가 <small>기본 규격·위치는 가정이며, 2D에서 배치할 위치를 누르세요.</small></p><div class="v5-catalog"></div></div><div class="v5-view" hidden><div class="v5-camera"><button type="button" data-v5camera="-1" aria-label="왼쪽으로 회전">↶ 왼쪽</button><button type="button" data-v5camera="1" aria-label="오른쪽으로 회전">오른쪽 ↷</button><button type="button" data-v5camera="0">시점 초기화</button><label>기울기 <input type="range" min="22" max="86" value="53" aria-label="기울기"></label><label><input type="checkbox" class="v5-walls">벽 보기</label></div><canvas class="v5-canvas" tabindex="0" aria-label="가구와 평면도를 회전하는 3D 보기"></canvas><p class="v5-help">드래그 또는 방향키로 회전 · 마우스 휠/±로 확대 · 가구를 누르면 치수 편집</p><p class="v5-notice">벽 높이는 시각화용이며, 제품 기본 규격과 신규 위치는 편집 가능한 배치 가정입니다. 콘센트 표시는 실제 전기 위치가 아니며, 설치 전 실측이 필요합니다.</p></div><div class="v5-edit"><form class="v5-form"><label class="v5-selector">편집할 가구<select name="item" aria-label="편집할 가구"><option value="">선택</option></select></label><label>이름<input name="name" maxlength="80" required placeholder="가구명"></label><label>가로(mm)<input name="width" type="number" inputmode="numeric" min="10" max="10000" required></label><label>세로·깊이(mm)<input name="depth" type="number" inputmode="numeric" min="10" max="10000" required></label><label>높이(mm)<input name="height" type="number" inputmode="numeric" min="10" max="10000" required></label><button type="submit">속성 저장</button><button type="button" class="v5-delete">삭제</button></form><p class="v5-state" aria-live="polite">도면 또는 목록에서 가구를 선택하세요.</p></div>';
+      ui.innerHTML='<div class="v5-top"><div><strong>2.5D 배치 작업실</strong><small>기존 평면도 유지 · 브라우저 저장</small></div><div class="v5-mode"><button type="button" data-v5view="2" aria-pressed="true">2D 평면</button><button type="button" data-v5view="3" aria-pressed="false">2.5D 보기</button></div></div><div class="v5-tray"><p>가구·가전 추가 <small>기본 규격·위치는 가정이며, 2D에서 배치할 위치를 누르세요.</small></p><div class="v5-catalog"></div></div><div class="v5-view" hidden><div class="v5-camera"><button type="button" data-v5camera="-1" aria-label="2.5D 축소">−</button><button type="button" data-v5camera="0">배율 초기화</button><button type="button" data-v5camera="1" aria-label="2.5D 확대">+</button><label><input type="checkbox" class="v5-walls">벽 보기</label></div><canvas class="v5-canvas" tabindex="0" aria-label="고정된 사선에서 보는 2.5D 가구 배치"></canvas><p class="v5-help">고정 시점 · ± 버튼으로 확대·축소 · 가구를 누르면 치수 편집</p><p class="v5-notice">벽 높이는 시각화용이며, 제품 기본 규격과 신규 위치는 편집 가능한 배치 가정입니다. 콘센트 표시는 실제 전기 위치가 아니며, 설치 전 실측이 필요합니다.</p></div><div class="v5-edit"><form class="v5-form"><label class="v5-selector">편집할 가구<select name="item" aria-label="편집할 가구"><option value="">선택</option></select></label><label>이름<input name="name" maxlength="80" required placeholder="가구명"></label><label>가로(mm)<input name="width" type="number" inputmode="numeric" min="10" max="10000" required></label><label>세로·깊이(mm)<input name="depth" type="number" inputmode="numeric" min="10" max="10000" required></label><label>높이(mm)<input name="height" type="number" inputmode="numeric" min="10" max="10000" required></label><button type="submit">속성 저장</button><button type="button" class="v5-delete">삭제</button></form><p class="v5-state" aria-live="polite">도면 또는 목록에서 가구를 선택하세요.</p></div>';
       scroller.before(ui);
-      const get=s=>ui.querySelector(s), canvas=get('canvas'), painter=canvas.getContext('2d'), view=get('.v5-view'), help=get('.v5-state'), form=get('form'), fields=form.elements, range=get('input[type=range]'), walls=get('.v5-walls');
+      const tray=ui.querySelector('.v5-tray'),side=target.querySelector('.le-side'),mq=matchMedia('(max-width:680px)');
+      const projection=ui.querySelector('.v5-view');
+      ui.insertBefore(ui.querySelector('.v5-edit'),projection);
+      const slotTray=()=>{if(mq.matches||!side)ui.insertBefore(tray,projection);else side.querySelector('.le-head').after(tray);};
+      slotTray();mq.addEventListener('change',slotTray);
+      const get=s=>ui.querySelector(s), canvas=get('canvas'), painter=canvas.getContext('2d'), view=get('.v5-view'), help=get('.v5-state'), form=get('form'), fields=form.elements, walls=get('.v5-walls');
       const k=()=>select();
-      let is3=false, last=-2, rowSignature='', yaw=-.31, pitch=.925, zoom=1, pointer=null, projected=[], raf=0, previousDimensions=null;
+      let is3=false, last=-2, rowSignature='', zoom=1, pointer=null, projected=[], raf=0, previousDimensions=null;
       const img=new Image(); img.addEventListener('load',schedule);img.src=p.src;
       const isSg=a.name===sg10Plan45;
       const wallGeometry=[
@@ -48,8 +53,8 @@ function layout5Runtime(){
       ];
       get('.v5-walls').closest('label').hidden=!isSg;
       function btn(label,id){const b=document.createElement('button');b.type='button';b.dataset.v5add=id;b.textContent=label;return b;}
-      get('.v5-catalog').append(...v5.types.map((o,n)=>btn((n===0?'+ ':o.glyph+' ')+o.name,o.id)));
-      function reset(){yaw=-.31;pitch=.925;range.value='53';zoom=1;schedule();}
+      tray.querySelector('.v5-catalog').append(...v5.types.map((o,n)=>btn((n===0?'+ ':o.glyph+' ')+o.name,o.id)));
+      function reset(){zoom=1;schedule();}
       function mode(next){is3=next;view.hidden=!next;scroller.hidden=next;ui.querySelectorAll('[data-v5view]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v5view==='3')===next)));if(next)schedule();}
       function refresh(){
         const r=rows()[k()], signature=JSON.stringify(rows().map(o=>[o.item,o.name]));
@@ -62,14 +67,12 @@ function layout5Runtime(){
       fields.namedItem('item').addEventListener('change',()=>{if(fields.namedItem('item').value==='')select(-1);else select(Number(fields.namedItem('item').value));});
       form.addEventListener('submit',e=>{e.preventDefault();const r=rows()[k()];if(!r||!form.reportValidity())return;const name=fields.name.value.trim();if(!name){help.textContent='이름을 입력하세요.';return;}Object.assign(r,{name,width:+fields.width.value,depth:+fields.depth.value,height:+fields.height.value});save();help.textContent=name+' 속성을 저장했습니다.';});
       get('.v5-delete').onclick=()=>{if(!rows()[k()])return;const label=v5.sizing(rows()[k()]).name;ctx.remove();help.textContent=label+' 삭제 · 기존 도구의 삭제 취소로 복원할 수 있습니다.';};
-      ui.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.v5view){mode(b.dataset.v5view==='3');return;}if(b.dataset.v5add){mode(false);arm(b.dataset.v5add);help.textContent=layMap.get(b.dataset.v5add).name+' · 2D 평면에서 위치를 누르세요.';scroller.scrollIntoView({block:'nearest'});return;}if(b.dataset.v5camera){const amount=Number(b.dataset.v5camera);if(!amount){reset();return;}yaw+=amount*Math.PI/12;schedule();}});
-      range.oninput=()=>{pitch=+range.value*Math.PI/180;schedule();};walls.onchange=schedule;
-      canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointer={x:e.clientX,y:e.clientY,originalX:e.clientX,originalY:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
-      canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;yaw+=(e.clientX-pointer.x)*.011;pitch=Math.max(.38,Math.min(1.49,pitch+(e.clientY-pointer.y)*.006));pointer.x=e.clientX;pointer.y=e.clientY;range.value=String(Math.round(pitch*180/Math.PI));schedule();});
+      target.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.v5view){mode(b.dataset.v5view==='3');return;}if(b.dataset.v5add){mode(false);arm(b.dataset.v5add);help.textContent=layMap.get(b.dataset.v5add).name+' · 2D 평면에서 위치를 누르세요.';scroller.scrollIntoView({block:'nearest'});return;}if(b.dataset.v5camera){const amount=Number(b.dataset.v5camera);if(!amount){reset();return;}zoom=Math.max(.58,Math.min(2.2,zoom*(amount>0?1.15:1/1.15)));schedule();}});
+      walls.onchange=schedule;
+      canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointer={x:e.clientX,y:e.clientY,originalX:e.clientX,originalY:e.clientY,id:e.pointerId};});
       const finish=(e,hit)=>{if(pointer?.id!==e.pointerId)return;const motion=Math.hypot(e.clientX-pointer.originalX,e.clientY-pointer.originalY);pointer=null;if(hit&&motion<5){const rect=canvas.getBoundingClientRect(),u=e.clientX-rect.left,v=e.clientY-rect.top;const face=[...projected].reverse().find(f=>f.index>=0&&inside(u,v,f.points));if(face)select(face.index);}};
       canvas.addEventListener('pointerup',e=>finish(e,true));canvas.addEventListener('pointercancel',e=>finish(e,false));
-      canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.58,Math.min(2.2,zoom*Math.exp(-e.deltaY*.001)));schedule();},{passive:false});
-      canvas.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw-=.16;else if(e.key==='ArrowRight')yaw+=.16;else if(e.key==='ArrowUp')pitch=Math.min(1.49,pitch+.08);else if(e.key==='ArrowDown')pitch=Math.max(.38,pitch-.08);else if(['+','='].includes(e.key))zoom=Math.min(2.2,zoom*1.11);else if(e.key==='-')zoom=Math.max(.58,zoom/1.11);else return;e.preventDefault();e.stopPropagation();range.value=String(Math.round(pitch*180/Math.PI));schedule();});
+      canvas.addEventListener('keydown',e=>{if(['+','='].includes(e.key))zoom=Math.min(2.2,zoom*1.11);else if(e.key==='-')zoom=Math.max(.58,zoom/1.11);else return;e.preventDefault();e.stopPropagation();schedule();});
       const ro=new ResizeObserver(schedule);ro.observe(canvas);
       function inside(x,y,ps){let yes=false;for(let i=0,j=ps.length-1;i<ps.length;j=i++){const [xi,yi]=ps[i],[xj,yj]=ps[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)yes=!yes;}return yes;}
       function schedule(){if(!is3||raf)return;raf=requestAnimationFrame(()=>{raf=0;paint();});}
@@ -77,7 +80,7 @@ function layout5Runtime(){
         const ww=canvas.clientWidth,hh=canvas.clientHeight;if(!painter||!ww||!hh)return;
         const dp=Math.min(2,devicePixelRatio||1),W=Math.round(ww*dp),H=Math.round(hh*dp);
         if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
-        const c=painter,cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(pitch),se=Math.sin(pitch),mx=p.w/2,my=p.h/2;
+        const c=painter,yaw=-Math.PI/6,pitch=Math.atan(1/Math.sqrt(2)),cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(pitch),se=Math.sin(pitch),mx=p.w/2,my=p.h/2;
         const aspect=Math.hypot(p.w,p.h),sc=Math.min(ww/(aspect*1.07),hh/(aspect*.83))*zoom;
         const proj=(x,y,z=0)=>{x-=mx;y-=my;const d=x*sy+y*cy;return [ww*.50+(x*cy-y*sy)*sc,hh*.55+(d*se-z*ce)*sc,d*ce+z*se];};
         const poly=(points)=>{c.beginPath();points.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();};
@@ -110,7 +113,7 @@ function layout5Runtime(){
         const depth=f=>f.points.reduce((s,r)=>s+r[2],0)/f.points.length;
         faces.sort((a,b)=>depth(a)-depth(b));projected=faces;
         for(const f of faces){poly(f.points);c.fillStyle=f.color;c.fill();c.strokeStyle=f.index===k()?'#073b52':'#23363866';c.lineWidth=f.index===k()?1.8:.65;c.stroke();if(f.marks){for(const [x,y]of f.marks){c.fillStyle='#f4a645';c.beginPath();c.ellipse(x,y,2.1,1.3,0,0,6.283);c.fill();c.beginPath();c.moveTo(x-1,y);c.lineTo(x-3.5,y-1.5);c.lineTo(x-3.5,y+1.5);c.fill();}}}
-        canvas.dataset.yaw=yaw.toFixed(4);canvas.dataset.furniture=String(rows().length);
+        canvas.dataset.yaw=yaw.toFixed(4);canvas.dataset.zoom=zoom.toFixed(3);canvas.dataset.furniture=String(rows().length);
       }
       refresh();return {refresh,schedule};
     }
@@ -118,7 +121,7 @@ function layout5Runtime(){
 }
 const css=String.raw`<style id="workbench5-css">
 .v5-tools{border:1px solid #cbd7d3;border-radius:14px;margin:16px 0 12px;background:#fbfdfc;overflow:hidden;color:#20362f}
-.v5-top,.v5-tray,.v5-edit,.v5-camera{padding:12px 15px}.v5-top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#edf5f1}.v5-top strong{display:block;font-size:17px}.v5-tools small{font-size:12px;color:#4f6a60;font-weight:normal}.v5-mode,.v5-catalog,.v5-camera{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.v5-tools button{color:#21453c;border:1px solid #afc8bd;border-radius:8px;background:white;padding:7px 10px;font-weight:700;font-size:13px;cursor:pointer}.v5-tools button[aria-pressed="true"],.v5-tools form button[type=submit]{color:white;background:#17604c;border-color:#17604c}.v5-tray p{margin:0 0 6px;font-weight:700}.v5-edit{border-top:1px solid #dbe5df}.v5-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.v5-tools label{font-size:12px;font-weight:700}.v5-form label{display:grid;gap:3px}.v5-form input,.v5-form select{max-width:170px;border:1px solid #b9cfc4;border-radius:7px;padding:7px 8px;background:white;color:#243d34;min-height:35px}.v5-form input[type=number]{width:96px}.v5-tools button:disabled{opacity:.48;cursor:default}.v5-state,.v5-help,.v5-notice{font-size:12px;margin:8px 0 0;color:#495e56}.v5-state{min-height:18px}.v5-help,.v5-notice{padding:0 15px 8px}.v5-canvas{width:100%;height:clamp(270px,57vw,560px);display:block;touch-action:none;cursor:grab;background:#edf3ee}.v5-canvas:active{cursor:grabbing}.v5-tools [hidden],.le-scroll[hidden]{display:none!important}.v5-delete{color:#944534!important}.v5-tools :focus-visible{outline:2px solid #125f7b;outline-offset:2px}
+.v5-top,.v5-tray,.v5-edit,.v5-camera{padding:12px 15px}.v5-top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#edf5f1}.v5-top strong{display:block;font-size:17px}.v5-tools small{font-size:12px;color:#4f6a60;font-weight:normal}.v5-mode,.v5-catalog,.v5-camera{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.v5-tools button,.v5-tray button{color:#21453c;border:1px solid #afc8bd;border-radius:8px;background:white;padding:7px 10px;font-weight:700;font-size:13px;cursor:pointer}.v5-tools button[aria-pressed="true"],.v5-tools form button[type=submit]{color:white;background:#17604c;border-color:#17604c}.v5-tray p{margin:0 0 6px;font-weight:700}.le-side .v5-tray{border-bottom:1px solid #dbe5df;background:#edf5f1}.v5-tray p small{display:block;font-size:12px;font-weight:400;color:#4f6a60}.le-side .v5-catalog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.le-side .v5-catalog button{text-align:left;overflow-wrap:anywhere;min-height:39px;padding:6px}.v5-edit{border-top:1px solid #dbe5df}.v5-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.v5-tools label{font-size:12px;font-weight:700}.v5-form label{display:grid;gap:3px}.v5-form input,.v5-form select{max-width:170px;border:1px solid #b9cfc4;border-radius:7px;padding:7px 8px;background:white;color:#243d34;min-height:35px}.v5-form input[type=number]{width:96px}.v5-tools button:disabled{opacity:.48;cursor:default}.v5-state,.v5-help,.v5-notice{font-size:12px;margin:8px 0 0;color:#495e56}.v5-state{min-height:18px}.v5-help,.v5-notice{padding:0 15px 8px}.v5-canvas{width:100%;height:clamp(270px,57vw,560px);display:block;touch-action:pan-y;cursor:pointer;background:#edf3ee}.v5-tools [hidden],.le-scroll[hidden]{display:none!important}.v5-delete{color:#944534!important}.v5-tools :focus-visible{outline:2px solid #125f7b;outline-offset:2px}
 @media(max-width:540px){.v5-top{align-items:flex-start}.v5-top strong{font-size:15px}.v5-mode{justify-content:flex-end}.v5-tools button{min-height:36px}.v5-form input[type=number]{width:84px}.v5-selector{flex-basis:100%}.v5-canvas{height:320px}}
 </style>`;
 function patchLayout5(source,{selectInitial=true}={}){
@@ -152,7 +155,7 @@ function patchLayout5(source,{selectInitial=true}={}){
   change('const r=rows()[selected],pt=coord(e);r.x=','const r=rows()[selected],pt=coord(e);r.x=');
   change('layViews[i]={sync:state,reopen:',"v5View=v5.install({target,svg,p,a,rows,select:(...args)=>{if(!args.length)return selected;selected=args[0];armed=null;draw();},arm:id=>{selected=-1;armed=id;draw();},save,scaleFor,feedback:feedback113,remove});\n layViews[i]={sync:state,reopen:");
   if(selectInitial)change('overview114();appendEvidence19();','nav.children[DATA.apts.findIndex(o=>o.name===sg10Plan45)]?.click();overview114();appendEvidence19();');
-  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.0');
+  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.1');
   return source;
 }
 if(typeof module==='object'&&module.exports){module.exports={patchLayout5,layout5Runtime};return;}
