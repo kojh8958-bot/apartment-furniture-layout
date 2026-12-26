@@ -232,7 +232,7 @@ function patchLayout5(source,{selectInitial=true}={}){
   // Keep the original storage key, and add a verified second copy under a
   // version-independent key on the hosted origin. Never erase old backups.
   const storageSource = String.raw`const layStorageKey=layLegacyStorageKey+":v5";
-const layOnlineKey=layKey+":online-v5";
+const layOnlineKey=layKey+":online-v5"+(embeddedLayout.fileId.startsWith("shared-")?":"+embeddedLayout.fileId:"");
 const layMirrorKey=layStorageKey+":backup";
 let laySavedAt="",layStorageNotice="",layLoaded=false;
 function layStores(){const out=[];for(const w of [window,...(window.parent!==window?[window.parent]:[])])try{const st=w.localStorage;if(st&&!out.includes(st))out.push(st);}catch{}return out;}
@@ -241,6 +241,7 @@ function layWrite(key,value){let ok=false;for(const st of layStores())try{st.set
 function layHosted(){try{return window.parent!==window&&window.parent.location.protocol==="https:"&&window.parent.location.pathname.endsWith("/v5.html");}catch{return false;}}
 function layCandidates(){const keys=[layStorageKey,layMirrorKey,...(layHosted()?[layOnlineKey]:[]),layLegacyStorageKey];const result=[];let bad=false;for(const key of keys)for(const st of layStores())try{const raw=st.getItem(key);if(!raw)continue;try{const obj=JSON.parse(raw);const data=layValidate(obj);result.push({key,obj,data,date:Date.parse(obj.savedAt)||0});}catch{bad=true;}}catch{}return {result,bad};}
 function layLoad(){const {result,bad}=layCandidates();result.sort((a,b)=>b.date-a.date);const best=result[0];if(best){layData=best.data;layLoaded=true;laySaved=true;laySavedAt=best.obj.savedAt||"";layStorageNotice=best.key===layStorageKey?"기존 저장 배치를 불러왔습니다.":"보조 저장본에서 배치를 복구했습니다.";if(bad)layStorageNotice+=" 읽을 수 없는 이전 기록은 유지했습니다.";return;}
+  if(embeddedLayout.fileId.startsWith("shared-")&&!bad){laySaved=layStorePayload();layStorageNotice=laySaved?"개인 링크에서 전체 배치를 불러와 저장했습니다.":"개인 링크에서 전체 배치를 불러왔습니다. 자동 저장은 사용할 수 없습니다.";return;}
   let recovered=0;for(const [i,a] of DATA.apts.entries())try{const snap=JSON.parse(layRead(layStorageKey+":manual:"+a.name)||"null");if(!snap||!Array.isArray(snap.placed))continue;const payload=layPayload();payload.apartments[i].placed=snap.placed;layData[i]=layValidate(payload)[i];recovered++;if((Date.parse(snap.savedAt)||0)>(Date.parse(laySavedAt)||0))laySavedAt=snap.savedAt;}catch{}
   if(recovered){layLoaded=true;layStorageNotice="자동 저장값을 읽지 못해 수동 저장 지점 "+recovered+"개를 복구했습니다.";}else if(bad){laySaved=false;layStorageNotice="기존 저장값을 읽지 못했습니다. 원본 기록은 삭제하지 않았습니다. JSON 백업 또는 저장한 배치 복원을 이용하세요.";}else{laySaved=false;layStorageNotice="이 브라우저에서 기존 저장 기록을 찾지 못했습니다. 다른 브라우저·기기에서 작업한 경우 JSON 백업 또는 내 배치 링크를 불러오세요.";}
 }
@@ -282,9 +283,29 @@ function layLinkSnapshot(){try{const hash=(window.parent!==window?window.parent.
   change('const r=rows()[selected],pt=coord(e);r.x=','const r=rows()[selected],pt=coord(e);r.x=');
   change('layViews[i]={sync:state,reopen:',"v5View=v5.install({target,svg,p,a,rows,select:(...args)=>{if(!args.length)return selected;selected=args[0];armed=null;draw();},arm:id=>{selected=-1;armed=id;draw();},save,scaleFor,showNames:()=>showNames,feedback:feedback113,remove});\n layViews[i]={sync:state,reopen:");
   if(selectInitial)change('overview114();appendEvidence19();','nav.children[DATA.apts.findIndex(o=>o.name===sg10Plan45)]?.click();overview114();appendEvidence19();');
-  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.6');
+  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.7');
   return source;
 }
-if(typeof module==='object'&&module.exports){module.exports={patchLayout5,layout5Runtime};return;}
-(async()=>{const frame=document.querySelector('#layout5'), msg=document.querySelector('#boot5');if(!frame)return;try{const r=await fetch('./index.html',{cache:'no-cache'});if(!r.ok)throw Error('기존 도면을 열지 못했습니다.');const source=await r.text();frame.srcdoc=patchLayout5(source);frame.hidden=false;msg.hidden=true;}catch(e){msg.textContent=e.message+' 기존 2D 페이지를 이용할 수 있습니다.';const a=document.createElement('a');a.href='./index.html';a.textContent=' 기존 2D 열기';msg.append(a);}})();
+async function importPortableLayout(source,hash){
+  if(!hash.startsWith("#all-layout="))return source;
+  const token=hash.slice(12);
+  if(!/^[A-Za-z0-9_-]{1,16000}$/.test(token))throw Error("개인 배치 링크 형식 오류");
+  if(typeof DecompressionStream!=="function")throw Error("이 브라우저는 개인 배치 링크 복원을 지원하지 않습니다.");
+  const encoded=token.replace(/-/g,"+").replace(/_/g,"/");
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const chunks=[];let length=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>150000){await reader.cancel();throw Error("개인 배치 링크 크기 초과");}chunks.push(value);}
+  const decoded=new Uint8Array(length);let offset=0;for(const c of chunks){decoded.set(c,offset);offset+=c.length;}
+  const obj=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(decoded));
+  const re=/(<script type="application\/json" id="embedded-layout">)[\s\S]*?(<\/script>)/;
+  const m=source.match(/<script type="application\/json" id="embedded-layout">([\s\S]*?)<\/script>/);
+  if(!m)throw Error("기본 배치 형식 오류");
+  const baseline=JSON.parse(m[1]);
+  if(obj.format!==baseline.format||obj.revision!==53||!/^shared-[a-f0-9]{20}$/.test(obj.fileId)||!Array.isArray(obj.apartments)||obj.apartments.length!==baseline.apartments.length||obj.apartments.some((a,i)=>a.name!==baseline.apartments[i].name||!Array.isArray(a.placed)||a.placed.length>250))throw Error("개인 배치 링크 데이터 오류");
+  const data=JSON.stringify(obj).replaceAll("<","\\u003c");
+  return source.replace(re,(_,open,close)=>open+data+close);
+}
+if(typeof module==='object'&&module.exports){module.exports={patchLayout5,layout5Runtime,importPortableLayout};return;}
+(async()=>{const frame=document.querySelector('#layout5'), msg=document.querySelector('#boot5');if(!frame)return;try{const r=await fetch('./index.html',{cache:'no-cache'});if(!r.ok)throw Error('기존 도면을 열지 못했습니다.');const source=await importPortableLayout(await r.text(),location.hash);frame.srcdoc=patchLayout5(source);frame.hidden=false;msg.hidden=true;}catch(e){msg.textContent=e.message+' 기존 2D 페이지를 이용할 수 있습니다.';const a=document.createElement('a');a.href='./index.html';a.textContent=' 기존 2D 열기';msg.append(a);}})();
 })();
