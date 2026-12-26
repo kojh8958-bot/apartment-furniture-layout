@@ -36,7 +36,7 @@ function layout5Runtime(){
       {id:'v5-stand-ac',name:'삼성 스탠드 에어컨',dim:[370,425,1830],color:'#e2e6de',glyph:'❄'},
       {id:'v5-wall-ac',name:'안방 벽걸이 에어컨',dim:[850,240,300],color:'#dfe7eb',glyph:'❄',lift:1800},
       {id:'v5-dehumidifier',name:'제습기',dim:[380,295,600],color:'#c7ced3',glyph:'◉'},
-      {id:'v5-outlet',name:'콘센트',dim:[115,35,75],color:'#ffe2a3',glyph:'●',lift:300}
+      {id:'v5-outlet',name:'콘센트',dim:[115,35,75],color:'#ffd400',glyph:'●',lift:300}
     ],
     defaults:[
       {item:'v5-aquarium',x:683,y:113,angle:0},
@@ -182,7 +182,7 @@ function layout5Runtime(){
           c.font='600 11px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
           for(const r of rows()){
             const v=v5.sizing(r),t=v5.types.find(o=>o.id===r.item),ks=Math.sqrt(scaleFor(r,'x')*scaleFor(r,'y')),pt=proj(r.x,r.y,(v.dim[2]+(t?.lift||0))*ks);
-            c.strokeStyle='#fffdf6';c.lineWidth=3;c.strokeText(v5.mapLabel(r),pt[0],pt[1]);c.fillStyle='#20362f';c.fillText(v5.mapLabel(r),pt[0],pt[1]);
+            c.strokeStyle=r.item==='v5-outlet'?'#ffd400':'#fffdf6';c.lineWidth=r.item==='v5-outlet'?6:3;c.strokeText(v5.mapLabel(r),pt[0],pt[1]);c.fillStyle='#20362f';c.fillText(v5.mapLabel(r),pt[0],pt[1]);
           }
         }
         canvas.dataset.names=String(ctx.showNames());canvas.dataset.yaw=yaw.toFixed(4);canvas.dataset.zoom=zoom.toFixed(3);canvas.dataset.furniture=String(rows().length);
@@ -194,7 +194,7 @@ function layout5Runtime(){
 const css=String.raw`<style id="workbench5-css">
 .v5-tools{border:1px solid #cbd7d3;border-radius:14px;margin:16px 0 12px;background:#fbfdfc;overflow:hidden;color:#20362f}
 .v5-top,.v5-tray,.v5-edit,.v5-camera{padding:12px 15px}.v5-top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#edf5f1}.v5-top strong{display:block;font-size:17px}.v5-tools small{font-size:12px;color:#4f6a60;font-weight:normal}.v5-mode,.v5-catalog,.v5-camera{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.v5-tools button,.v5-tray button{color:#21453c;border:1px solid #afc8bd;border-radius:8px;background:white;padding:7px 10px;font-weight:700;font-size:13px;cursor:pointer}.v5-tools button[aria-pressed="true"],.v5-tools form button[type=submit]{color:white;background:#17604c;border-color:#17604c}.v5-tray p{margin:0 0 6px;font-weight:700}.le-side .v5-tray{border-bottom:1px solid #dbe5df;background:#edf5f1}.v5-tray p small{display:block;font-size:12px;font-weight:400;color:#4f6a60}.le-side .v5-catalog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.le-side .v5-catalog button{text-align:left;overflow-wrap:anywhere;min-height:39px;padding:6px}.v5-edit{border-top:1px solid #dbe5df}.v5-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.v5-tools label{font-size:12px;font-weight:700}.v5-form label{display:grid;gap:3px}.v5-form input,.v5-form select{max-width:170px;border:1px solid #b9cfc4;border-radius:7px;padding:7px 8px;background:white;color:#243d34;min-height:35px}.v5-form input[type=number]{width:96px}.v5-tools button:disabled{opacity:.48;cursor:default}.v5-state,.v5-help,.v5-notice{font-size:12px;margin:8px 0 0;color:#495e56}.v5-state{min-height:18px}.v5-help,.v5-notice{padding:0 15px 8px}.v5-canvas{width:100%;height:clamp(270px,57vw,560px);display:block;touch-action:pan-y;cursor:pointer;background:#edf3ee}.v5-tools [hidden],.le-scroll[hidden]{display:none!important}.v5-delete{color:#944534!important}.v5-tools :focus-visible{outline:2px solid #125f7b;outline-offset:2px}
- .v52-dimensions{pointer-events:none}.v52-dimension{font:700 21px system-ui,sans-serif;fill:#164f75;stroke:#fffdf6;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}.v52-measurement{padding:8px 15px;border-top:1px solid #dbe5df;font-size:12px;color:#395c52}.v52-measurement summary{font-weight:700;cursor:pointer}.v52-measurement table{border-collapse:collapse;width:100%;max-width:540px}.v52-measurement th,.v52-measurement td{border:1px solid #cbd7d3;padding:4px 8px;text-align:left}.le-map-label{font-size:13px!important;paint-order:stroke;stroke-width:4px!important}.v52-rename{background:#e5f4ee!important;border-color:#7eb3a3!important}
+ .v52-dimensions{pointer-events:none}.v52-dimension{font:700 21px system-ui,sans-serif;fill:#164f75;stroke:#fffdf6;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}.v52-measurement{padding:8px 15px;border-top:1px solid #dbe5df;font-size:12px;color:#395c52}.v52-measurement summary{font-weight:700;cursor:pointer}.v52-measurement table{border-collapse:collapse;width:100%;max-width:540px}.v52-measurement th,.v52-measurement td{border:1px solid #cbd7d3;padding:4px 8px;text-align:left}.le-map-label{font-size:13px!important;paint-order:stroke;stroke-width:4px!important}.v54-outlet-label{stroke:#ffd400!important;stroke-width:7px!important;fill:#302900!important}.v52-rename{background:#e5f4ee!important;border-color:#7eb3a3!important}
  .v53-photo-panel{padding:9px 15px;border-top:1px solid #dbe5df;color:#395c52;font-size:12px}.v53-photo-panel summary{font-weight:700;cursor:pointer}.v53-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.v53-gallery .v53-photo-card{min-width:0;padding:5px;color:#23483d!important;background:#fff!important;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:9px}.v53-gallery .v53-photo-card[aria-pressed="true"]{border:2px solid #17604c;background:#e0f0e7!important}.v53-photo-card img{width:100%;height:clamp(100px,17vw,200px);object-fit:contain;background:#f1f4f2;border-radius:5px}.v53-photo-help{margin:8px 0 0}.v53-wardrobe-thumb{pointer-events:none}.v53-photo-hidden .v53-wardrobe-thumb{display:none}.v53-photo-toggle{white-space:nowrap}.v53-photo-card strong{white-space:normal;font-size:12px}@media(max-width:540px){.v53-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.v53-photo-card img{height:160px}}
 @media(max-width:540px){.v5-top{align-items:flex-start}.v5-top strong{font-size:15px}.v5-mode{justify-content:flex-end}.v5-tools button{min-height:36px}.v5-form input[type=number]{width:84px}.v5-selector{flex-basis:100%}.v5-canvas{height:320px}}
 </style>`;
@@ -227,12 +227,13 @@ function patchLayout5(source,{selectInitial=true}={}){
   change('const v=layMap.get(r.item),img=DATA.sprites','const v=v5.sizing(r),img=DATA.sprites');
   change("<rect class=\"le-outline\" x=\"${-w/2}\" y=\"${-h/2}\" width=\"${w}\" height=\"${h}\"/>","${v5.photo(r)?'<image class=\"v53-wardrobe-thumb\" href=\"'+v5.photo(r)+'\" x=\"'+(-w/2)+'\" y=\"'+(-h/2)+'\" width=\"'+w+'\" height=\"'+h+'\" preserveAspectRatio=\"xMidYMid meet\"/>':''}<rect class=\"le-outline\" x=\"${-w/2}\" y=\"${-h/2}\" width=\"${w}\" height=\"${h}\"/>");
   change('${esc(layMap.get(r.item).name)}</text>','${esc(v5.mapLabel(r))}</text>');
+  change("<text class=\"le-map-label\"","<text class=\"le-map-label${r.item==='v5-outlet'?' v54-outlet-label':''}\"");
   change('rows().push({item,x:xy.x','rows().push({...(template||{}),photoId:undefined,item,x:xy.x');
   change('const name=layMap.get(rows()[selected].item).name;', 'const name=v5.sizing(rows()[selected]).name;');
   change('const r=rows()[selected],pt=coord(e);r.x=','const r=rows()[selected],pt=coord(e);r.x=');
   change('layViews[i]={sync:state,reopen:',"v5View=v5.install({target,svg,p,a,rows,select:(...args)=>{if(!args.length)return selected;selected=args[0];armed=null;draw();},arm:id=>{selected=-1;armed=id;draw();},save,scaleFor,showNames:()=>showNames,feedback:feedback113,remove});\n layViews[i]={sync:state,reopen:");
   if(selectInitial)change('overview114();appendEvidence19();','nav.children[DATA.apts.findIndex(o=>o.name===sg10Plan45)]?.click();overview114();appendEvidence19();');
-  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.3');
+  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.4');
   return source;
 }
 if(typeof module==='object'&&module.exports){module.exports={patchLayout5,layout5Runtime};return;}
