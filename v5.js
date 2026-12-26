@@ -229,18 +229,50 @@ function patchLayout5(source,{selectInitial=true}={}){
   }
   const layMap=new Map(layItems.map(r=>[r.id,r]));`);
   change('revision:45,apartments:DATA.apts','revision:53,apartments:DATA.apts');
-  change('const layStorageKey = layKey + ":file:" + embeddedLayout.fileId;', 'const layLegacyStorageKey=layKey+":file:"+embeddedLayout.fileId;const layStorageKey=layLegacyStorageKey+":v5";');
-  change('localStorage.getItem(layStorageKey);if(s)', 'localStorage.getItem(layStorageKey)||localStorage.getItem(layLegacyStorageKey);if(s)');
+  // Keep the original storage key, and add a verified second copy under a
+  // version-independent key on the hosted origin. Never erase old backups.
+  const storageSource = String.raw`const layStorageKey=layLegacyStorageKey+":v5";
+const layOnlineKey=layKey+":online-v5";
+const layMirrorKey=layStorageKey+":backup";
+let laySavedAt="",layStorageNotice="",layLoaded=false;
+function layStores(){const out=[];for(const w of [window,...(window.parent!==window?[window.parent]:[])])try{const st=w.localStorage;if(st&&!out.includes(st))out.push(st);}catch{}return out;}
+function layRead(key){for(const st of layStores())try{const v=st.getItem(key);if(v!==null)return v;}catch{}return null;}
+function layWrite(key,value){let ok=false;for(const st of layStores())try{st.setItem(key,value);if(st.getItem(key)===value)ok=true;}catch{}return ok;}
+function layHosted(){try{return window.parent!==window&&window.parent.location.protocol==="https:"&&window.parent.location.pathname.endsWith("/v5.html");}catch{return false;}}
+function layCandidates(){const keys=[layStorageKey,layMirrorKey,...(layHosted()?[layOnlineKey]:[]),layLegacyStorageKey];const result=[];let bad=false;for(const key of keys)for(const st of layStores())try{const raw=st.getItem(key);if(!raw)continue;try{const obj=JSON.parse(raw);const data=layValidate(obj);result.push({key,obj,data,date:Date.parse(obj.savedAt)||0});}catch{bad=true;}}catch{}return {result,bad};}
+function layLoad(){const {result,bad}=layCandidates();result.sort((a,b)=>b.date-a.date);const best=result[0];if(best){layData=best.data;layLoaded=true;laySaved=true;laySavedAt=best.obj.savedAt||"";layStorageNotice=best.key===layStorageKey?"기존 저장 배치를 불러왔습니다.":"보조 저장본에서 배치를 복구했습니다.";if(bad)layStorageNotice+=" 읽을 수 없는 이전 기록은 유지했습니다.";return;}
+  let recovered=0;for(const [i,a] of DATA.apts.entries())try{const snap=JSON.parse(layRead(layStorageKey+":manual:"+a.name)||"null");if(!snap||!Array.isArray(snap.placed))continue;const payload=layPayload();payload.apartments[i].placed=snap.placed;layData[i]=layValidate(payload)[i];recovered++;if((Date.parse(snap.savedAt)||0)>(Date.parse(laySavedAt)||0))laySavedAt=snap.savedAt;}catch{}
+  if(recovered){layLoaded=true;layStorageNotice="자동 저장값을 읽지 못해 수동 저장 지점 "+recovered+"개를 복구했습니다.";}else if(bad){laySaved=false;layStorageNotice="기존 저장값을 읽지 못했습니다. 원본 기록은 삭제하지 않았습니다. JSON 백업 또는 저장한 배치 복원을 이용하세요.";}else{laySaved=false;layStorageNotice="이 브라우저에서 기존 저장 기록을 찾지 못했습니다. 다른 브라우저·기기에서 작업한 경우 JSON 백업 또는 내 배치 링크를 불러오세요.";}
+}
+function layStorePayload(){const stamp=new Date().toISOString(),raw=JSON.stringify({...layPayload(),savedAt:stamp});try{layValidate(JSON.parse(raw));}catch{return false;}const primary=layWrite(layStorageKey,raw),mirror=layWrite(layMirrorKey,raw),stable=layHosted()?layWrite(layOnlineKey,raw):false;if(primary||mirror||stable){laySavedAt=stamp;layLoaded=true;layStorageNotice="";return true;}return false;}
+function layShareLink(i){const url=new URL(window.parent!==window?window.parent.location.href:location.href);const value=JSON.stringify({format:"layout-share-v1",name:DATA.apts[i].name,placed:layData[i]});url.hash="layout="+encodeURIComponent(value);return url.href;}
+function layLinkSnapshot(){try{const hash=(window.parent!==window?window.parent.location.hash:location.hash);if(!hash.startsWith("#layout="))return null;const obj=JSON.parse(decodeURIComponent(hash.slice(8)));if(obj.format!=="layout-share-v1"||!Array.isArray(obj.placed))return null;return obj;}catch{return null;}}
+`;
+  change('const layStorageKey = layKey + ":file:" + embeddedLayout.fileId;', 'const layLegacyStorageKey=layKey+":file:"+embeddedLayout.fileId;'+storageSource);
+  const legacyLoad = source.slice(source.indexOf('try{const s=localStorage.getItem(layStorageKey);if(s)'),source.indexOf('function layPersist(i=null)'));
+  if(!legacyLoad.startsWith('try{'))throw Error('저장 복원 구문 확인 실패');
+  change(legacyLoad,'layLoad();\n');
+  change('try{localStorage.setItem(layStorageKey,JSON.stringify(layPayload()));laySaved=true;}catch{laySaved=false;}','laySaved=layStorePayload();if(!laySaved)layStorageNotice="저장 실패: 이 브라우저의 저장공간에 접근할 수 없습니다. JSON 백업 또는 내 배치 링크를 사용하세요.";');
+  change("const layManualKey = name => layStorageKey + ':manual:' + name;", "const layManualKey = name => layStorageKey + ':manual:' + name;");
+  change("localStorage.setItem(layManualKey(a.name), JSON.stringify(snapshot));", "if(!layWrite(layManualKey(a.name),JSON.stringify(snapshot)))throw Error('저장 실패');");
+  change("layPersist(i);\n     target.querySelector('.le-direct-feedback')", "layPersist(i);if(!laySaved)throw Error('자동 저장 실패');\n     target.querySelector('.le-direct-feedback')");
+  change("const saved = localStorage.getItem(layManualKey(a.name));", "const saved = layRead(layManualKey(a.name));");
+  change("laySaved?'편집은 이 브라우저에 자동 저장됩니다. 배치 저장으로 복원 지점을 만들고, 기기를 바꿀 때는 JSON으로 백업하세요.':'자동 저장을 사용할 수 없는 환경입니다. 배치 JSON으로 백업하세요.'", "layStorageNotice|| (laySaved?'저장 확인 · '+(laySavedAt?new Date(laySavedAt).toLocaleString('ko-KR'):'기존 기록')+' · 같은 브라우저에서 자동 복원됩니다. 다른 기기는 내 배치 링크 또는 JSON을 이용하세요.':'아직 저장 확인 전입니다. 배치 저장 버튼을 누르세요.')");
+
   change("const src=a.name===sg10Plan45&&(obj.revision||0)<45?layoutMigrate45(a.placed):a.placed;return src.filter",
    "let src=a.name===sg10Plan45&&(obj.revision||0)<45?layoutMigrate45(a.placed):a.placed;if(a.name===sg10Plan45&&(obj.revision||0)<50){const existing=new Set(src.map(r=>r.item));src=[...src,...v5.defaults.filter(d=>!existing.has(d.item)).slice(0,Math.max(0,250-src.length))];}if(a.name===sg10Plan45&&(obj.revision||0)<53)src=v5.assignWardrobes(src);return src.filter");
   const validate='return {item:r.item,x:r.x,y:r.y,angle:r.angle,flip:!!r.flip,reference:i===0&&r.reference===true};';
   change(validate,"const extra={};if(a.name===sg10Plan45&&v5.wardrobeRefs.some(d=>d.id===r.photoId&&d.item===r.item))extra.photoId=r.photoId;if(typeof r.name==='string'&&r.name.trim()&&r.name.trim().length<=80)extra.name=r.name.trim();for(const key of ['width','depth','height'])if(Number.isFinite(r[key])&&r[key]>=10&&r[key]<=10000)extra[key]=r[key];return {item:r.item,x:r.x,y:r.y,angle:r.angle,flip:!!r.flip,reference:i===0&&r.reference===true,...extra};");
+  change("section.append(target);const svg=", "section.append(target);const actions=target.querySelector('[data-do=export]')?.parentElement;if(actions){const link=document.createElement('button');link.type='button';link.dataset.do='copylink';link.textContent='내 배치 링크 복사';actions.append(link);const restore=document.createElement('button');restore.type='button';restore.dataset.do='loadlink';restore.textContent='링크 배치 불러오기';restore.hidden=layLinkSnapshot()?.name!==a.name;actions.append(restore);}const svg=");
+  change("if(op==='savepoint'){",String.raw`if(op==='copylink'){const href=layShareLink(i);navigator.clipboard?.writeText(href).then(()=>say('내 배치 링크를 복사했습니다. 다른 브라우저에서도 이 링크로 내 배치를 복원할 수 있습니다. 링크는 개인용입니다.')).catch(()=>window.prompt('개인용 배치 링크를 복사하세요. 외부에 공유하지 마세요.',href));if(!navigator.clipboard)window.prompt('개인용 배치 링크를 복사하세요.',href);return;}
+  if(op==='loadlink'){try{const obj=layLinkSnapshot();if(!obj||obj.name!==a.name)throw Error('다른 단지');const payload=layPayload();payload.apartments[i].placed=obj.placed;pendingRestore=layValidate(payload)[i];say('이 링크의 배치로 현재 단지만 교체할까요?','applypoint');}catch{say('링크에 올바른 배치가 없습니다.');}return;}
+  if(op==='savepoint'){`);
   change('let selected=-1,armed=null,factor=1,drag=null','let v5View=null;let selected=-1,armed=null,factor=1,drag=null');
   change('showNames=false,pendingRestore=null','showNames=true,pendingRestore=null');
   change('data-do="names" aria-pressed="false"','data-do="names" aria-pressed="true"');
   change('item=r&&layMap.get(r.item);target.querySelector' ,'item=r&&v5.sizing(r);target.querySelector');
   change("창을 닫기 전에 JSON으로 백업하세요.", "창을 닫기 전에 JSON으로 백업하세요.");
-  change("배치 JSON으로 백업하세요.';}", "배치 JSON으로 백업하세요.';v5View?.refresh();}");
+  change("아직 저장 확인 전입니다. 배치 저장 버튼을 누르세요.');}","아직 저장 확인 전입니다. 배치 저장 버튼을 누르세요.');v5View?.refresh();}");
   change('const v=layMap.get(r.item),img=DATA.sprites','const v=v5.sizing(r),img=DATA.sprites');
   change("<rect class=\"le-outline\" x=\"${-w/2}\" y=\"${-h/2}\" width=\"${w}\" height=\"${h}\"/>","${v5.photo(r)?'<image class=\"v53-wardrobe-thumb\" href=\"'+v5.photo(r)+'\" x=\"'+(-w/2)+'\" y=\"'+(-h/2)+'\" width=\"'+w+'\" height=\"'+h+'\" preserveAspectRatio=\"xMidYMid meet\"/>':''}<rect class=\"le-outline\" x=\"${-w/2}\" y=\"${-h/2}\" width=\"${w}\" height=\"${h}\"/>");
   change('${esc(layMap.get(r.item).name)}</text>','${esc(v5.mapLabel(r))}</text>');
@@ -250,7 +282,7 @@ function patchLayout5(source,{selectInitial=true}={}){
   change('const r=rows()[selected],pt=coord(e);r.x=','const r=rows()[selected],pt=coord(e);r.x=');
   change('layViews[i]={sync:state,reopen:',"v5View=v5.install({target,svg,p,a,rows,select:(...args)=>{if(!args.length)return selected;selected=args[0];armed=null;draw();},arm:id=>{selected=-1;armed=id;draw();},save,scaleFor,showNames:()=>showNames,feedback:feedback113,remove});\n layViews[i]={sync:state,reopen:");
   if(selectInitial)change('overview114();appendEvidence19();','nav.children[DATA.apts.findIndex(o=>o.name===sg10Plan45)]?.click();overview114();appendEvidence19();');
-  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.5');
+  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.6');
   return source;
 }
 if(typeof module==='object'&&module.exports){module.exports={patchLayout5,layout5Runtime};return;}
