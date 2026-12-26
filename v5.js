@@ -28,7 +28,7 @@ function layout5Runtime(){
     mapLabel(r){
       if(r.name)return r.name;
       if(/^closet|sg10-closet/.test(r.item))return r.photoId?'옷장 #'+r.photoId:'옷장';
-      return {sofa:'소파',bed:'침대',deskS:'책상',book:'책장',tv:'TV',fridge:'냉장고',wash:'세탁기·건조기',air:'에어드레서',table:'테이블','sg10-gray-cabinet':'수납장','v5-aquarium':'어항','v5-stand-ac':'스탠드 에어컨','v5-wall-ac':'벽걸이 에어컨','v5-dehumidifier':'제습기','v5-outlet':'콘센트'}[r.item]||layMap.get(r.item).name;
+      return {sofa:'소파',bed:'침대',deskS:'책상',book:'책장',tv:'TV',fridge:'냉장고',wash:'세탁기·건조기',air:'에어드레서',table:'테이블','sg10-gray-cabinet':'수납장','v5-aquarium':'어항','v5-stand-ac':'스탠드 에어컨','v5-wall-ac':'벽걸이 에어컨','v5-dehumidifier':'제습기','v5-outlet':'콘센트','v55-bedroom-cabinet':'안방 전자기기 수납장','v55-dresser6':'드레스룸 수납장(6칸)'}[r.item]||layMap.get(r.item).name;
     },
     types:[
       {id:'v5-generic',name:'직접 추가 가구',dim:[600,450,850],color:'#d4b790',glyph:'□'},
@@ -36,7 +36,9 @@ function layout5Runtime(){
       {id:'v5-stand-ac',name:'삼성 스탠드 에어컨',dim:[370,425,1830],color:'#e2e6de',glyph:'❄'},
       {id:'v5-wall-ac',name:'안방 벽걸이 에어컨',dim:[850,240,300],color:'#dfe7eb',glyph:'❄',lift:1800},
       {id:'v5-dehumidifier',name:'제습기',dim:[380,295,600],color:'#c7ced3',glyph:'◉'},
-      {id:'v5-outlet',name:'콘센트',dim:[115,35,75],color:'#ffd400',glyph:'●',lift:300}
+      {id:'v5-outlet',name:'콘센트',dim:[115,35,75],color:'#ffd400',glyph:'●',lift:300},
+      {id:'v55-bedroom-cabinet',name:'안방 수납장(전자기기)',dim:[800,310,800],color:'#d7d2c5',glyph:'▤',heightAssumption:true},
+      {id:'v55-dresser6',name:'드레스룸 수납장(6칸)',dim:[1550,550,800],color:'#e5e3dd',glyph:'▤',heightAssumption:true}
     ],
     defaults:[
       {item:'v5-aquarium',x:683,y:113,angle:0},
@@ -60,7 +62,7 @@ function layout5Runtime(){
       const {target,svg,p,a,rows,select,arm,save,scaleFor,feedback}=ctx;
       const scroller=svg.parentElement;
       const ui=document.createElement('section');ui.className='v5-tools';
-      ui.innerHTML='<div class="v5-top"><div><strong>2.5D 배치 작업실</strong><small>기존 평면도 유지 · 이름 수정 및 자동 저장</small></div><div class="v5-mode"><button type="button" data-v5view="2" aria-pressed="true">2D 평면</button><button type="button" data-v5view="3" aria-pressed="false">2.5D 보기</button></div></div><div class="v5-tray"><p>가구·가전 추가 <small>기본 규격·위치는 가정이며, 2D에서 배치할 위치를 누르세요.</small></p><div class="v5-catalog"></div></div><div class="v5-view" hidden><div class="v5-camera"><button type="button" data-v5camera="-1" aria-label="2.5D 축소">−</button><button type="button" data-v5camera="0">배율 초기화</button><button type="button" data-v5camera="1" aria-label="2.5D 확대">+</button><label><input type="checkbox" class="v5-walls">벽 보기</label></div><canvas class="v5-canvas" tabindex="0" aria-label="고정된 사선에서 보는 2.5D 가구 배치"></canvas><p class="v5-help">고정 시점 · ± 버튼으로 확대·축소 · 가구를 누르면 치수 편집</p><p class="v5-notice">벽 높이는 시각화용이며, 제품 기본 규격과 신규 위치는 편집 가능한 배치 가정입니다. 콘센트 표시는 실제 전기 위치가 아니며, 설치 전 실측이 필요합니다.</p></div><div class="v5-edit"><form class="v5-form"><label class="v5-selector">편집할 가구<select name="item" aria-label="편집할 가구"><option value="">선택</option></select></label><label>이름<input name="name" maxlength="80" required placeholder="가구명"></label><label>가로(mm)<input name="width" type="number" inputmode="numeric" min="10" max="10000" required></label><label>세로·깊이(mm)<input name="depth" type="number" inputmode="numeric" min="10" max="10000" required></label><label>높이(mm)<input name="height" type="number" inputmode="numeric" min="10" max="10000" required></label><button type="button" class="v52-rename">이름만 저장</button><button type="submit">속성 저장</button><button type="button" class="v5-delete">삭제</button></form><p class="v5-state" aria-live="polite">도면 또는 목록에서 가구를 선택하세요.</p></div>';
+      ui.innerHTML='<div class="v5-top"><div><strong>2.5D 배치 작업실</strong><small>기존 평면도 유지 · 이름 수정 및 자동 저장</small></div><div class="v5-mode"><button type="button" data-v5view="2" aria-pressed="true">2D 평면</button><button type="button" data-v5view="3" aria-pressed="false">2.5D 보기</button></div></div><div class="v5-tray"><p>가구·가전 추가 <small>기본 위치는 가정이며, 2D에서 배치할 위치를 누르세요. 신규 수납장 높이는 임시 800mm입니다.</small></p><div class="v5-catalog"></div></div><div class="v5-view" hidden><div class="v5-camera"><button type="button" data-v5camera="-1" aria-label="2.5D 축소">−</button><button type="button" data-v5camera="0">배율 초기화</button><button type="button" data-v5camera="1" aria-label="2.5D 확대">+</button><label><input type="checkbox" class="v5-walls">벽 보기</label></div><canvas class="v5-canvas" tabindex="0" aria-label="고정된 사선에서 보는 2.5D 가구 배치"></canvas><p class="v5-help">고정 시점 · ± 버튼으로 확대·축소 · 가구를 누르면 치수 편집</p><p class="v5-notice">벽 높이는 시각화용이며, 제품 기본 규격과 신규 위치는 편집 가능한 배치 가정입니다. 콘센트 표시는 실제 전기 위치가 아니며, 설치 전 실측이 필요합니다.</p></div><div class="v5-edit"><form class="v5-form"><label class="v5-selector">편집할 가구<select name="item" aria-label="편집할 가구"><option value="">선택</option></select></label><label>이름<input name="name" maxlength="80" required placeholder="가구명"></label><label>가로(mm)<input name="width" type="number" inputmode="numeric" min="10" max="10000" required></label><label>세로·깊이(mm)<input name="depth" type="number" inputmode="numeric" min="10" max="10000" required></label><label>높이(mm)<input name="height" type="number" inputmode="numeric" min="10" max="10000" required></label><button type="button" class="v52-rename">이름만 저장</button><button type="submit">속성 저장</button><button type="button" class="v5-delete">삭제</button></form><p class="v5-state" aria-live="polite">도면 또는 목록에서 가구를 선택하세요.</p></div>';
       scroller.before(ui);
       const tray=ui.querySelector('.v5-tray'),side=target.querySelector('.le-side'),mq=matchMedia('(max-width:680px)');
       const projection=ui.querySelector('.v5-view');
@@ -78,7 +80,7 @@ function layout5Runtime(){
         photoPanel=document.createElement('details');photoPanel.className='v53-photo-panel';photoPanel.open=true;
         photoPanel.innerHTML='<summary>옷장 #11~#14 · 실제 사진</summary><div class="v53-gallery"></div><p class="v53-photo-help">사진을 누르면 연결된 옷장이 선택됩니다. 원래 배치와 규격은 그대로입니다.</p>';
         ui.querySelector('.v5-edit').after(photoPanel);
-        const toggle=document.createElement('button');toggle.type='button';toggle.className='v53-photo-toggle';toggle.textContent='옷장 사진 표시';toggle.setAttribute('aria-pressed','true');
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='v53-photo-toggle';toggle.textContent='가구 사진 표시';toggle.setAttribute('aria-pressed','true');
         ui.querySelector('.v5-mode').append(toggle);
         toggle.onclick=()=>{const show=svg.classList.toggle('v53-photo-hidden');toggle.setAttribute('aria-pressed',String(!show));};
         for(const q of v5.wardrobeRefs){
@@ -111,7 +113,19 @@ function layout5Runtime(){
         [663,423,663,449],[663,497,663,799],[663,423,1072,423],[1004,86,1004,155],[1004,350,1004,423]
       ];
       get('.v5-walls').closest('label').hidden=!isSg;
-      function btn(label,id){const b=document.createElement('button');b.type='button';b.dataset.v5add=id;b.textContent=label;return b;}
+      const newPhoto=document.createElement('div');newPhoto.className='v55-dresser-preview';newPhoto.hidden=true;
+      const newImg=document.createElement('img');newImg.alt='드레스룸 6칸 수납장 실제 사진';
+      const newNote=document.createElement('p');newNote.textContent='드레스룸 수납장(6칸) · 실제 사진';
+      newPhoto.append(newImg,newNote);ui.querySelector('.v5-edit').append(newPhoto);
+      const heightNote=document.createElement('p');heightNote.className='v55-height-note';heightNote.hidden=true;heightNote.textContent='높이 미입력 · 현재 800mm는 배치 시각화용 임시값입니다. 실제 높이로 수정하세요.';ui.querySelector('.v5-edit').append(heightNote);
+      function btn(label,id){const b=document.createElement('button');b.type='button';b.dataset.v5add=id;
+        if(id==='v55-dresser6'&&wardrobeAssets.dresser6){
+          const im=document.createElement('img');im.src=wardrobeAssets.dresser6;im.alt='6칸 수납장';im.className='v55-catalog-photo';b.append(im);
+        }
+        const n=document.createElement('span');n.textContent=label;
+        const t=v5.types.find(o=>o.id===id);
+        if(t?.heightAssumption){b.classList.add('v55-cabinet-button');const meta=document.createElement('small');meta.textContent=t.dim[0]/10+' × '+t.dim[1]/10+' cm · 높이 미정';b.append(n,meta);}else b.append(n);
+        return b;}
       tray.querySelector('.v5-catalog').append(...v5.types.map((o,n)=>btn((n===0?'+ ':o.glyph+' ')+o.name,o.id)));
       function reset(){zoom=1;schedule();}
       function mode(next){is3=next;view.hidden=!next;scroller.hidden=next;ui.querySelectorAll('[data-v5view]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v5view==='3')===next)));if(next)schedule();}
@@ -122,6 +136,8 @@ function layout5Runtime(){
         }
         namesButton.setAttribute('aria-pressed',String(ctx.showNames()));
         const r=rows()[k()], signature=JSON.stringify(rows().map(o=>[o.item,o.name]));
+        newPhoto.hidden=true;
+        heightNote.hidden=!r||!v5.types.find(o=>o.id===r.item)?.heightAssumption||Number.isFinite(r.height);
         if(signature!==rowSignature){rowSignature=signature;fields.namedItem('item').replaceChildren(new Option('선택',''),...rows().map((o,i)=>new Option(v5.sizing(o).name+' #'+(i+1),i)));}
         fields.namedItem('item').value=r?String(k()):'';
         if(k()!==last||r!==previousDimensions){last=k();previousDimensions=r; if(r){const v=v5.sizing(r);[fields.name.value,fields.width.value,fields.depth.value,fields.height.value]=[v5.mapLabel(r),...v.dim];}else for(const key of ['name','width','depth','height'])fields[key].value='';}
@@ -195,7 +211,8 @@ const css=String.raw`<style id="workbench5-css">
 .v5-tools{border:1px solid #cbd7d3;border-radius:14px;margin:16px 0 12px;background:#fbfdfc;overflow:hidden;color:#20362f}
 .v5-top,.v5-tray,.v5-edit,.v5-camera{padding:12px 15px}.v5-top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#edf5f1}.v5-top strong{display:block;font-size:17px}.v5-tools small{font-size:12px;color:#4f6a60;font-weight:normal}.v5-mode,.v5-catalog,.v5-camera{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.v5-tools button,.v5-tray button{color:#21453c;border:1px solid #afc8bd;border-radius:8px;background:white;padding:7px 10px;font-weight:700;font-size:13px;cursor:pointer}.v5-tools button[aria-pressed="true"],.v5-tools form button[type=submit]{color:white;background:#17604c;border-color:#17604c}.v5-tray p{margin:0 0 6px;font-weight:700}.le-side .v5-tray{border-bottom:1px solid #dbe5df;background:#edf5f1}.v5-tray p small{display:block;font-size:12px;font-weight:400;color:#4f6a60}.le-side .v5-catalog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.le-side .v5-catalog button{text-align:left;overflow-wrap:anywhere;min-height:39px;padding:6px}.v5-edit{border-top:1px solid #dbe5df}.v5-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.v5-tools label{font-size:12px;font-weight:700}.v5-form label{display:grid;gap:3px}.v5-form input,.v5-form select{max-width:170px;border:1px solid #b9cfc4;border-radius:7px;padding:7px 8px;background:white;color:#243d34;min-height:35px}.v5-form input[type=number]{width:96px}.v5-tools button:disabled{opacity:.48;cursor:default}.v5-state,.v5-help,.v5-notice{font-size:12px;margin:8px 0 0;color:#495e56}.v5-state{min-height:18px}.v5-help,.v5-notice{padding:0 15px 8px}.v5-canvas{width:100%;height:clamp(270px,57vw,560px);display:block;touch-action:pan-y;cursor:pointer;background:#edf3ee}.v5-tools [hidden],.le-scroll[hidden]{display:none!important}.v5-delete{color:#944534!important}.v5-tools :focus-visible{outline:2px solid #125f7b;outline-offset:2px}
  .v52-dimensions{pointer-events:none}.v52-dimension{font:700 21px system-ui,sans-serif;fill:#164f75;stroke:#fffdf6;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}.v52-measurement{padding:8px 15px;border-top:1px solid #dbe5df;font-size:12px;color:#395c52}.v52-measurement summary{font-weight:700;cursor:pointer}.v52-measurement table{border-collapse:collapse;width:100%;max-width:540px}.v52-measurement th,.v52-measurement td{border:1px solid #cbd7d3;padding:4px 8px;text-align:left}.le-map-label{font-size:13px!important;paint-order:stroke;stroke-width:4px!important}.v54-outlet-label{stroke:#ffd400!important;stroke-width:7px!important;fill:#302900!important}.v52-rename{background:#e5f4ee!important;border-color:#7eb3a3!important}
- .v53-photo-panel{padding:9px 15px;border-top:1px solid #dbe5df;color:#395c52;font-size:12px}.v53-photo-panel summary{font-weight:700;cursor:pointer}.v53-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.v53-gallery .v53-photo-card{min-width:0;padding:5px;color:#23483d!important;background:#fff!important;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:9px}.v53-gallery .v53-photo-card[aria-pressed="true"]{border:2px solid #17604c;background:#e0f0e7!important}.v53-photo-card img{width:100%;height:clamp(100px,17vw,200px);object-fit:contain;background:#f1f4f2;border-radius:5px}.v53-photo-help{margin:8px 0 0}.v53-wardrobe-thumb{pointer-events:none}.v53-photo-hidden .v53-wardrobe-thumb{display:none}.v53-photo-toggle{white-space:nowrap}.v53-photo-card strong{white-space:normal;font-size:12px}@media(max-width:540px){.v53-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.v53-photo-card img{height:160px}}
+ .v53-photo-panel{padding:9px 15px;border-top:1px solid #dbe5df;color:#395c52;font-size:12px}.v53-photo-panel summary{font-weight:700;cursor:pointer}.v53-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.v53-gallery .v53-photo-card{min-width:0;padding:5px;color:#23483d!important;background:#fff!important;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:9px}.v53-gallery .v53-photo-card[aria-pressed="true"]{border:2px solid #17604c;background:#e0f0e7!important}.v53-photo-card img{width:100%;height:clamp(100px,17vw,200px);object-fit:contain;background:#f1f4f2;border-radius:5px}.v53-photo-help{margin:8px 0 0}.v53-wardrobe-thumb{pointer-events:none}.v53-photo-hidden .v53-wardrobe-thumb{display:none}.v53-photo-toggle{white-space:nowrap}.v53-photo-card strong{white-space:normal;font-size:12px} .v55-cabinet-button{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-height:42px}.v55-cabinet-button small{display:block;flex-basis:100%;font-size:11px;color:#4f6a60;font-weight:400}.v55-catalog-photo{width:56px;height:42px;object-fit:contain;border-radius:5px;flex:none}.v55-dresser-preview{display:flex;gap:10px;align-items:center;margin:8px 0 0;color:#395c52;font-size:12px}.v55-dresser-preview img{width:180px;max-width:45%;height:auto;border-radius:7px}.v55-height-note{font:600 12px system-ui,sans-serif;color:#7d5a21;margin:8px 0 0}.v55-dresser-preview[hidden],.v55-height-note[hidden]{display:none!important}
+@media(max-width:540px){.v53-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.v53-photo-card img{height:160px}}
 @media(max-width:540px){.v5-top{align-items:flex-start}.v5-top strong{font-size:15px}.v5-mode{justify-content:flex-end}.v5-tools button{min-height:36px}.v5-form input[type=number]{width:84px}.v5-selector{flex-basis:100%}.v5-canvas{height:320px}}
 </style>`;
 function patchLayout5(source,{selectInitial=true}={}){
@@ -233,7 +250,7 @@ function patchLayout5(source,{selectInitial=true}={}){
   change('const r=rows()[selected],pt=coord(e);r.x=','const r=rows()[selected],pt=coord(e);r.x=');
   change('layViews[i]={sync:state,reopen:',"v5View=v5.install({target,svg,p,a,rows,select:(...args)=>{if(!args.length)return selected;selected=args[0];armed=null;draw();},arm:id=>{selected=-1;armed=id;draw();},save,scaleFor,showNames:()=>showNames,feedback:feedback113,remove});\n layViews[i]={sync:state,reopen:");
   if(selectInitial)change('overview114();appendEvidence19();','nav.children[DATA.apts.findIndex(o=>o.name===sg10Plan45)]?.click();overview114();appendEvidence19();');
-  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.4');
+  source=source.replaceAll('배치 비교 v4.4','배치 비교 v5.5');
   return source;
 }
 if(typeof module==='object'&&module.exports){module.exports={patchLayout5,layout5Runtime};return;}
